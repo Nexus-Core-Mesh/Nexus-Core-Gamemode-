@@ -90,10 +90,8 @@ stock StateSpawnSystem_Apply(playerid, stateid)
 
     Core_SetPlayerState(playerid, safeState);
     Core_SetPlayerHomeState(playerid, safeHomeState);
-    DB_ValidateStateTransfer(playerid, safeState, safeHomeState);
-    DB_SetPlayerState(playerid, safeState);
-    DB_SavePlayerState(playerid, safeState);
-
+    
+    // Mangel #7 Fix: SetPlayerSkin MUSS VOR SetPlayerPos erfolgen
     new skinid = Core_GetPlayerSkin(playerid);
     if (skinid < 0 || skinid > 311)
     {
@@ -109,6 +107,10 @@ stock StateSpawnSystem_Apply(playerid, stateid)
         Core_SetPlayerSkin(playerid, skinid);
         gPlayerData[playerid][E_PLAYER_SKIN] = skinid;
     }
+
+    DB_ValidateStateTransfer(playerid, safeState, safeHomeState);
+    DB_SetPlayerState(playerid, safeState);
+    DB_SavePlayerState(playerid, safeState);
 
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
@@ -138,7 +140,6 @@ stock StateSpawnSystem_Apply(playerid, stateid)
         gStateSpawnYByState[safeState][slot],
         gStateSpawnZByState[safeState][slot]);
     SetPlayerFacingAngle(playerid, gStateSpawnHeadingByState[safeState][slot]);
-    RoleplayUI_ShowDashboard(playerid);
 
     new msg[128];
     format(msg, sizeof(msg), "[STATE] Spawn gesetzt: %s", stateName);
