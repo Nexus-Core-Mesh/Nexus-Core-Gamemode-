@@ -243,46 +243,6 @@ stock LoginSystem_CompleteRegistrationFlow(playerid)
     TutorialSystem_Start(playerid);
 }
 
-stock LoginSystem_AdvanceToStateSelection(playerid)
-{
-    if (!Core_IsValidPlayerId(playerid))
-    {
-        return;
-    }
-
-    CameraSystem_Reset(playerid);
-    LoginSystem_HideLoginScreen(playerid);
-    LoginSystem_HideRegisterScreen(playerid);
-    CancelSelectTextDraw(playerid);
-
-    if (gPlayerLoginState[playerid] != LOGIN_STATE_REGISTER)
-    {
-        return;
-    }
-
-    if (!LoginSystem_HasRequiredGender(playerid))
-    {
-        LoginSystem_RequireGenderSelection(playerid);
-        return;
-    }
-
-    if (TutorialSystem_GetCurrentStage(playerid) < TUTORIAL_STAGE_FINISH)
-    {
-        TutorialSystem_Start(playerid);
-        return;
-    }
-
-    if (!Core_IsValidState(Core_GetPlayerHomeState(playerid)))
-    {
-        UiHub_ShowStatePick(playerid);
-        return;
-    }
-
-    LoginSystem_ActivateSession(playerid, Core_GetPlayerHomeState(playerid));
-    StateSpawnSystem_Apply(playerid, Core_GetPlayerHomeState(playerid));
-    RoleplayUI_ShowDashboard(playerid);
-}
-
 stock LoginSystem_OnPlayerConnect(playerid)
 {
     if (!Core_IsValidPlayerId(playerid))
@@ -551,57 +511,6 @@ stock LoginSystem_ApplySkinChoice(playerid, skinid)
     SendClientMessage(playerid, 0x00FF99AA, "[LOGIN] Skin ausgewählt. Der finale Spawn setzt den Charakter sauber durch.");
 }
 
-stock LoginSystem_PrepareSpawnInfo(playerid, stateid)
-{
-    new safeState = Core_GetValidStateOrDefault(stateid, Core_GetPlayerHomeState(playerid));
-    if (!Core_IsValidState(safeState))
-    {
-        safeState = Core_GetValidStateOrDefault(Core_GetPlayerState(playerid), STATE_LOS_SANTOS);
-    }
-    if (!Core_IsValidState(safeState))
-    {
-        safeState = STATE_LOS_SANTOS;
-    }
-
-    new Float:x = 0.0;
-    new Float:y = 0.0;
-    new Float:z = 0.0;
-    new Float:angle = 0.0;
-    if (gStateSpawnCount[safeState] > 0)
-    {
-        StateSpawnSystem_GetStateSpawn(safeState, gStateSpawnCount[safeState] - 1, x, y, z, angle);
-    }
-    else
-    {
-        x = 1500.0; y = -1710.0; z = 13.0; angle = 0.0;
-    }
-
-    new skinid = gPlayerSkinChoice[playerid];
-    if (skinid < 0 || skinid > 311)
-    {
-        skinid = Core_GetPlayerSkin(playerid);
-    }
-    if (skinid < 0 || skinid > 311)
-    {
-        skinid = gPlayerData[playerid][E_PLAYER_SKIN];
-    }
-    if (skinid < 0 || skinid > 311)
-    {
-        skinid = (gPlayerGender[playerid] == GENDER_FEMALE ? 9 : 2);
-    }
-    if (skinid < 0 || skinid > 311)
-    {
-        skinid = (gPlayerGender[playerid] == GENDER_FEMALE ? 9 : 2);
-    }
-
-    gPlayerSkinChoice[playerid] = skinid;
-    gPlayerSkinSelected[playerid] = true;
-    SetPlayerSkin(playerid, skinid);
-    Core_SetPlayerSkin(playerid, skinid);
-    gPlayerData[playerid][E_PLAYER_SKIN] = skinid;
-    SetSpawnInfo(playerid, 255, skinid, x, y, z + 0.5, angle, 0, 0, 0, 0, 0, 0);
-}
-
 stock LoginSystem_BeginSession(playerid)
 {
     gLoginSpawned[playerid] = false;
@@ -671,89 +580,6 @@ stock LoginSystem_SelectHomeState(playerid, stateid)
     SendClientMessage(playerid, 0x00FF00AA, message);
 }
 
-stock LoginSystem_FinishAuth(playerid, const message[])
-{
-    new bool:isRegisterFlow = (gPlayerLoginState[playerid] == LOGIN_STATE_REGISTER);
-    new homeState = Core_GetValidStateOrDefault(Core_GetPlayerHomeState(playerid), Core_GetPlayerState(playerid));
-    if (!Core_IsValidState(homeState))
-    {
-        homeState = STATE_LOS_SANTOS;
-    }
-
-    if (!gPlayerPasswordReady[playerid])
-    {
-        SendClientMessage(playerid, 0xFF6666AA, "[AUTH] Passwort muss gesetzt sein, bevor der Flow weiterlaufen darf.");
-        UiHub_ShowPasswordInput(playerid);
-        return;
-    }
-
-    LoginSystem_HideLoginScreen(playerid);
-    LoginSystem_HideRegisterScreen(playerid);
-    CancelSelectTextDraw(playerid);
-
-    if (isRegisterFlow)
-    {
-        if (!LoginSystem_HasRequiredGender(playerid))
-        {
-            LoginSystem_RequireGenderSelection(playerid);
-            return;
-        }
-
-        if (TutorialSystem_GetCurrentStage(playerid) < TUTORIAL_STAGE_FINISH)
-        {
-            TutorialSystem_Start(playerid);
-            return;
-        }
-
-        if (!Core_IsValidState(Core_GetPlayerHomeState(playerid)))
-        {
-            UiHub_ShowStatePick(playerid);
-            return;
-        }
-
-        if (!gPlayerSkinSelected[playerid])
-        {
-            LoginSystem_ShowSkinPicker(playerid);
-            return;
-        }
-
-        if (!gLoginSpawned[playerid])
-        {
-            gLoginSpawnPending[playerid] = true;
-            TogglePlayerSpectating(playerid, false);
-            return;
-        }
-
-        LoginSystem_ActivateSession(playerid, homeState);
-        SendClientMessage(playerid, 0x00FF00AA, message);
-        StateSpawnSystem_Apply(playerid, homeState);
-        return;
-    }
-
-    if (!Core_IsValidState(Core_GetPlayerHomeState(playerid)))
-    {
-        UiHub_ShowStatePick(playerid);
-        return;
-    }
-
-    if (!gPlayerSkinSelected[playerid] && Core_GetPlayerSkin(playerid) <= 0)
-    {
-        LoginSystem_ShowSkinPicker(playerid);
-        return;
-    }
-
-    if (!gLoginSpawned[playerid])
-    {
-        gLoginSpawnPending[playerid] = true;
-        TogglePlayerSpectating(playerid, false);
-        return;
-    }
-
-    LoginSystem_ActivateSession(playerid, homeState);
-    SendClientMessage(playerid, 0x00FF00AA, message);
-    StateSpawnSystem_Apply(playerid, homeState);
-}
-
 stock LoginSystem_IsActive(playerid)
 {
     return gPlayerLoginState[playerid] == LOGIN_STATE_ACTIVE;
@@ -791,7 +617,6 @@ stock LoginSystem_ActivateSession(playerid, stateid)
     Core_SetPlayerHomeState(playerid, safeHomeState);
     gPlayerData[playerid][E_PLAYER_STATE] = safeState;
     gPlayerData[playerid][E_PLAYER_HOME_STATE] = safeHomeState;
-    gPlayerLoginState[playerid] = LOGIN_STATE_ACTIVE;
     gLoginAccountExists[playerid] = true;
     gPlayerPasswordReady[playerid] = true;
     gLoginSpawnPending[playerid] = false;
@@ -806,6 +631,8 @@ stock LoginSystem_ActivateSession(playerid, stateid)
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
 
+    // DB_ValidateStateTransfer MUSS NACH SetPlayerVirtualWorld erfolgen (Mangel #2 Fix)
+    // um Race-Conditions bei schnellen Reconnects zu vermeiden
     DB_ValidateStateTransfer(playerid, safeState, safeHomeState);
     // Ab jetzt ist der Spieler authentifiziert -> persistente Schreibpfade frei.
     DB_MarkAuthenticated(playerid, true);
@@ -843,6 +670,77 @@ stock int:LoginSystem_GetHomeState(playerid)
     return Core_GetPlayerHomeState(playerid);
 }
 
+stock LoginSystem_FinalizePlayerFlow(playerid)
+{
+    if (!Core_IsValidPlayerId(playerid))
+    {
+        return;
+    }
+
+    if (!gPlayerPasswordReady[playerid] || !LoginSystem_HasRequiredGender(playerid))
+    {
+        return;
+    }
+
+    new skinid = Core_GetPlayerSkin(playerid);
+    if (skinid < 0 || skinid > 311)
+    {
+        skinid = gPlayerData[playerid][E_PLAYER_SKIN];
+    }
+    if (skinid < 0 || skinid > 311)
+    {
+        skinid = (Core_GetPlayerGender(playerid) == GENDER_FEMALE ? 9 : 2);
+    }
+    if (skinid < 0 || skinid > 311)
+    {
+        return;
+    }
+    gPlayerSkinChoice[playerid] = skinid;
+    gPlayerSkinSelected[playerid] = true;
+
+    LoginSystem_HideLoginScreen(playerid);
+    LoginSystem_HideRegisterScreen(playerid);
+    CancelSelectTextDraw(playerid);
+    TutorialSystem_HideStage(playerid);
+
+    new homeState = Core_GetValidStateOrDefault(Core_GetPlayerHomeState(playerid), Core_GetPlayerState(playerid));
+    if (!Core_IsValidState(homeState))
+    {
+        homeState = STATE_LOS_SANTOS;
+    }
+
+    gPlayerLoginState[playerid] = LOGIN_STATE_ACTIVE;
+    
+    if (gLoginAccountExists[playerid])
+    {
+        new name[MAX_PLAYER_NAME];
+        DB_ResolveAccountName(playerid, name, sizeof(name));
+        DB_LoadAccount(playerid, name);
+    }
+    else
+    {
+        new name[MAX_PLAYER_NAME];
+        DB_ResolveAccountName(playerid, name, sizeof(name));
+        DB_CreateAccount(playerid, name, gPlayerPendingPassword[playerid]);
+        gPlayerPendingPassword[playerid][0] = EOS;
+    }
+
+    LoginSystem_ActivateSession(playerid, homeState);
+    StateSpawnSystem_Apply(playerid, homeState);
+    
+    TogglePlayerSpectating(playerid, false);
+    SpawnPlayer(playerid);
+    
+    if (gLoginAccountExists[playerid])
+    {
+        SendClientMessage(playerid, 0x00FF00AA, "[LOGIN] Login erfolgreich. Willkommen zurueck in deiner Heimatstadt.");
+    }
+    else
+    {
+        SendClientMessage(playerid, 0x00FF00AA, "[REGISTER] Registrierung abgeschlossen. Willkommen in San Andreas!");
+    }
+}
+
 stock LoginSystem_CompleteLogin(playerid)
 {
     if (!Core_IsValidPlayerId(playerid))
@@ -856,30 +754,10 @@ stock LoginSystem_CompleteLogin(playerid)
         return;
     }
 
-    LoginSystem_HideLoginScreen(playerid);
-    LoginSystem_HideRegisterScreen(playerid);
-    CancelSelectTextDraw(playerid);
-
-    // Bestehender Account: Account-Daten wurden bereits aus SQLite geladen.
-    // Direkt in die gespeicherte Heimatstadt spawnen - kein Tutorial, kein Skin.
-    new homeState = Core_GetValidStateOrDefault(Core_GetPlayerHomeState(playerid), Core_GetPlayerState(playerid));
-    if (!Core_IsValidState(homeState))
-    {
-        homeState = STATE_LOS_SANTOS;
-    }
-
-    gPlayerLoginState[playerid] = LOGIN_STATE_LOGIN;
     gPlayerHomeStateSelected[playerid] = true;
     gPlayerGenderSelected[playerid] = LoginSystem_HasRequiredGender(playerid);
-    gPlayerSkinSelected[playerid] = true;
 
-    LoginSystem_ActivateSession(playerid, homeState);
-    LoginSystem_PrepareSpawnInfo(playerid, homeState);
-    TogglePlayerSpectating(playerid, false);
-    SpawnPlayer(playerid);
-    StateSpawnSystem_Apply(playerid, homeState);
-    RoleplayUI_ShowDashboard(playerid);
-    SendClientMessage(playerid, 0x00FF00AA, "[LOGIN] Login erfolgreich. Willkommen zurueck in deiner Heimatstadt.");
+    LoginSystem_FinalizePlayerFlow(playerid);
 }
 
 stock LoginSystem_FinalizeRegisterSpawn(playerid)
@@ -895,31 +773,7 @@ stock LoginSystem_FinalizeRegisterSpawn(playerid)
         return;
     }
 
-    new homeState = Core_GetValidStateOrDefault(Core_GetPlayerHomeState(playerid), Core_GetPlayerState(playerid));
-    if (!Core_IsValidState(homeState))
-    {
-        homeState = STATE_LOS_SANTOS;
-    }
-
-    LoginSystem_HideLoginScreen(playerid);
-    LoginSystem_HideRegisterScreen(playerid);
-    CancelSelectTextDraw(playerid);
-    TutorialSystem_HideStage(playerid);
-
-    // Account jetzt persistent in SQLite anlegen (namensbasiert, inkl. Passwort).
-    new name[MAX_PLAYER_NAME];
-    DB_ResolveAccountName(playerid, name, sizeof(name));
-    DB_CreateAccount(playerid, name, gPlayerPendingPassword[playerid]);
-    gPlayerPendingPassword[playerid][0] = EOS;
-
-    gPlayerLoginState[playerid] = LOGIN_STATE_REGISTER;
-    LoginSystem_ActivateSession(playerid, homeState);
-    LoginSystem_PrepareSpawnInfo(playerid, homeState);
-    TogglePlayerSpectating(playerid, false);
-    SpawnPlayer(playerid);
-    StateSpawnSystem_Apply(playerid, homeState);
-    RoleplayUI_ShowDashboard(playerid);
-    SendClientMessage(playerid, 0x00FF00AA, "[REGISTER] Registrierung abgeschlossen. Willkommen in San Andreas!");
+    LoginSystem_FinalizePlayerFlow(playerid);
 }
 
 stock LoginSystem_CompleteReg(playerid)
@@ -929,7 +783,6 @@ stock LoginSystem_CompleteReg(playerid)
         return;
     }
 
-    gPlayerLoginState[playerid] = LOGIN_STATE_REGISTER;
     LoginSystem_HideLoginScreen(playerid);
     LoginSystem_HideRegisterScreen(playerid);
     CancelSelectTextDraw(playerid);

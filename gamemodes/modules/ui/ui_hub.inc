@@ -854,6 +854,7 @@ stock UiHub_OnDialogResponse(playerid, dialogid, response, listitem, const input
             LoginSystem_ShowSkinPicker(playerid);
             CameraSystem_Reset(playerid);
             SendClientMessage(playerid, 0x00FF99AA, "[UI] Stadt gewählt. Jetzt wird der Skin gesetzt, bevor der finale Spawn erfolgt.");
+            return true;
         }
         case DIALOG_UI_INV_LIST:
         {
@@ -1262,6 +1263,7 @@ stock UiHub_OnDialogResponse(playerid, dialogid, response, listitem, const input
 
             // Zentrale Verarbeitung: Register speichert Passwort, Login prueft gegen SQLite.
             LoginSystem_SubmitPassword(playerid, inputtext);
+            return true;
         }
         case DIALOG_UI_GENDER_PICK:
         {
@@ -1291,6 +1293,7 @@ stock UiHub_OnDialogResponse(playerid, dialogid, response, listitem, const input
             }
 
             LoginSystem_ShowSkinPicker(playerid);
+            return true;
         }
         case DIALOG_UI_SKIN_PICK:
         {
@@ -1345,10 +1348,12 @@ stock UiHub_OnDialogResponse(playerid, dialogid, response, listitem, const input
             if (gPlayerLoginState[playerid] == LOGIN_STATE_REGISTER)
             {
                 LoginSystem_CompleteReg(playerid);
+                return true;
             }
             else
             {
                 LoginSystem_CompleteLogin(playerid);
+                return true;
             }
         }
     }

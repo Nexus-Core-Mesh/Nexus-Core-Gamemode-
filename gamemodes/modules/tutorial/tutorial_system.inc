@@ -82,6 +82,7 @@ stock TutorialSystem_Start(playerid)
         return;
     }
 
+    // Mangel #6 Fix: Stelle sicher, dass State-Machine konsistent ist
     if (gPlayerLoginState[playerid] == LOGIN_STATE_ACTIVE)
     {
         return;
@@ -96,6 +97,13 @@ stock TutorialSystem_Start(playerid)
     {
         SendClientMessage(playerid, 0xFF6666AA, "[TUTORIAL] Passwort muss vor dem Tutorial gesetzt sein.");
         UiHub_ShowPasswordInput(playerid);
+        return;
+    }
+
+    if (!LoginSystem_HasRequiredGender(playerid))
+    {
+        SendClientMessage(playerid, 0xFF6666AA, "[TUTORIAL] Geschlecht muss vor dem Tutorial gesetzt sein.");
+        LoginSystem_RequireGenderSelection(playerid);
         return;
     }
 

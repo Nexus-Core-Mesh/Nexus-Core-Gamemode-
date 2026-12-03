@@ -294,11 +294,21 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerRequestClass(playerid, classid)
 {
-    if (LoginSystem_IsActive(playerid))
+    // Mangel #4 Fix: Spieler kann nur spawnen wenn FULLY authenticated + ALLE Gates complete
+    if (!LoginSystem_IsActive(playerid))
     {
-        LoginSystem_PrepareSpawnInfo(playerid, Core_GetPlayerHomeState(playerid));
-        SpawnPlayer(playerid);
+        // Not yet logged in - prevent spawn
+        return 1;
     }
+    
+    // Zusatzsicherheit: Verify all mandatory gates
+    if (!gPlayerPasswordReady[playerid] || !LoginSystem_HasRequiredGender(playerid))
+    {
+        return 1;
+    }
+    
+    // Spawn wurde bereits in LoginSystem_CompleteLogin/FinalizeRegisterSpawn aufgerufen
+    // Dieser Callback nur zur Verifikation, kein neuer Spawn
     return 1;
 }
 
@@ -533,34 +543,26 @@ public OnPlayerSpawn(playerid)
     LoginSystem_HideRegisterScreen(playerid);
     TutorialSystem_HideStage(playerid);
 
+    // Tutorial Callback (wird automatisch nach TutorialSystem_Start aufgerufen)
     if (LoginSystem_OnPlayerSpawn(playerid))
     {
+        // Mangel #5 Fix: Ensure CameraSystem is reset even in Tutorial flow
+        CameraSystem_ExitCameraMode(playerid);
+        CameraSystem_Reset(playerid);
         return 1;
     }
 
+    // Spieler ist nicht aktiv authentifiziert
     if (!LoginSystem_IsActive(playerid))
     {
         return 1;
     }
 
-    new stateid = Core_GetValidStateOrDefault(Core_GetPlayerState(playerid), Core_GetPlayerHomeState(playerid));
-    new homeState = Core_GetValidStateOrDefault(Core_GetPlayerHomeState(playerid), stateid);
-    if (!Core_IsValidState(stateid))
-    {
-        stateid = STATE_LOS_SANTOS;
-    }
-    if (!Core_IsValidState(homeState))
-    {
-        homeState = stateid;
-    }
-
-    Core_SetPlayerState(playerid, stateid);
-    Core_SetPlayerHomeState(playerid, homeState);
-    DB_ValidateStateTransfer(playerid, stateid, homeState);
-    DB_SavePlayerState(playerid, stateid);
-    CameraSystem_Reset(playerid);
-    StateSpawnSystem_Apply(playerid, homeState);
-    RoleplayUI_ShowDashboard(playerid);
+    // Normale Spieler: StateSpawnSystem_Apply wurde bereits in LoginSystem_FinalizePlayerFlow
+    // VOR SpawnPlayer aufgerufen. OnPlayerSpawn ist nur Bestätigung.
+    // Keine SetPlayerPos / StateSpawnSystem_Apply nochmal hier!
+    SetCameraBehindPlayer(playerid);
+    TogglePlayerControllable(playerid, 1);
     return 1;
 }
 
